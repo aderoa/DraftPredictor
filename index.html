@@ -469,6 +469,8 @@ body{font-family:'DM Sans',-apple-system,BlinkMacSystemFont,sans-serif!important
         pickHistory.push({
           pick, team: teamPicking, winnerName: winner.name,
           winnerWeight: winner.weight, winnerPct: winner.pct, votes: { ...votes },
+          // Top-3 candidates for this pick (name + pct), for hover tooltips.
+          top3: candidates.slice(0, 3).map(c => ({ name: c.name, pct: c.pct })),
         });
         drafted.push(player);
         available.delete(winner.name);
@@ -500,6 +502,11 @@ body{font-family:'DM Sans',-apple-system,BlinkMacSystemFont,sans-serif!important
         p.simPct = 0; p.simPick = null;
         drafted.push(p);
       });
+      // Expose Top-3 candidates per pick for hover tooltips in the rendered table.
+      window._pickTop3ByPick = {};
+      for (const ph of pickHistory) {
+        window._pickTop3ByPick[ph.pick] = ph.top3 || [];
+      }
       return { players: drafted, sources: activeSources, sourceMaxRanked, pickTeamMap, availableSet: available };
     }
     function getRankTier(rank) {
@@ -715,9 +722,13 @@ body{font-family:'DM Sans',-apple-system,BlinkMacSystemFont,sans-serif!important
     var wb=document.getElementById('weightsBar');if(wb)wb.style.display='none';
     var html='<table><thead><tr><th class="col-rank" data-col="finalRank" data-type="num">Pick</th><th data-col="team" data-type="str">Team</th><th></th><th class="col-player" data-col="name" data-type="str" style="text-align:left">Player</th><th>Pos</th><th style="text-align:left">School</th><th style="text-align:left">Age</th><th title="NBA Draft Combine">Combine</th><th title="G League Combine">G League</th><th title="Pre-draft workouts. Hover for gap-to-pick analysis. ★ = worked out for the team predicted to draft them.">Workouts</th></tr></thead><tbody>';
     players.forEach(function(p){if(!p.finalRank||p.finalRank>60)return;var bio=_hmBioLookup[p.name]||{};var flag=_hmFlag(bio.country)||'';var tier=p.finalRank<=5?'top5':p.finalRank<=10?'top10':p.finalRank<=14?'lottery':p.finalRank<=20?'top20':p.finalRank<=30?'first-round':'second-round';var tierRow='tier-'+(p.finalRank<=5?'5':p.finalRank<=10?'10':p.finalRank<=14?'lottery':p.finalRank<=20?'20':p.finalRank<=30?'first':'second');var teamForPick=pickTeamMap[p.finalRank]||'';
+    // Build Top-3-candidates tooltip for this pick number.
+    var _t3=(window._pickTop3ByPick||{})[p.finalRank]||[];
+    var _t3title='';
+    if(_t3.length){_t3title='Top candidates for pick '+p.finalRank+':\n'+_t3.map(function(c,i){return (i+1)+'. '+c.name+' ('+c.pct+'%)';}).join('\n');}
     var dc=bio.dc?'<span style="color:#16a34a;font-weight:700">✓</span>':'';
     var gl=bio.gl?'<span style="color:#16a34a;font-weight:700">✓</span>':'';
-    html+='<tr class="'+tierRow+'"><td class="rank-cell '+tier+'">'+p.finalRank+'</td><td style="font-family:\'JetBrains Mono\',monospace;font-size:0.75rem;font-weight:600;color:var(--text-secondary)">'+teamForPick+'</td><td style="text-align:center;padding:0.3rem 0.15rem;width:28px">'+flag+'</td><td style="text-align:left;padding-right:0.25rem"><span class="player-name">'+p.name+'</span></td><td style="font-family:\'JetBrains Mono\',monospace;font-size:0.72rem;color:var(--text-secondary);padding:0.4rem 0.5rem">'+(bio.position||'')+'</td><td style="font-size:0.8rem;color:var(--text-secondary);text-align:left">'+(bio.college||'')+'</td><td style="font-family:\'JetBrains Mono\',monospace;font-size:0.72rem;color:var(--text-muted);text-align:left;white-space:nowrap">'+(bio.ageText||'')+'</td><td style="text-align:center;font-family:\'JetBrains Mono\',monospace;font-size:0.78rem">'+dc+'</td><td style="text-align:center;font-family:\'JetBrains Mono\',monospace;font-size:0.78rem">'+gl+'</td>'+_hmWoCell(p,teamForPick)+'</tr>';});
+    html+='<tr class="'+tierRow+'"><td class="rank-cell '+tier+'"'+(_t3title?' title="'+_t3title.replace(/"/g,'&quot;')+'" style="cursor:help"':'')+'>'+p.finalRank+'</td><td style="font-family:\'JetBrains Mono\',monospace;font-size:0.75rem;font-weight:600;color:var(--text-secondary)">'+teamForPick+'</td><td style="text-align:center;padding:0.3rem 0.15rem;width:28px">'+flag+'</td><td style="text-align:left;padding-right:0.25rem"><span class="player-name">'+p.name+'</span></td><td style="font-family:\'JetBrains Mono\',monospace;font-size:0.72rem;color:var(--text-secondary);padding:0.4rem 0.5rem">'+(bio.position||'')+'</td><td style="font-size:0.8rem;color:var(--text-secondary);text-align:left">'+(bio.college||'')+'</td><td style="font-family:\'JetBrains Mono\',monospace;font-size:0.72rem;color:var(--text-muted);text-align:left;white-space:nowrap">'+(bio.ageText||'')+'</td><td style="text-align:center;font-family:\'JetBrains Mono\',monospace;font-size:0.78rem">'+dc+'</td><td style="text-align:center;font-family:\'JetBrains Mono\',monospace;font-size:0.78rem">'+gl+'</td>'+_hmWoCell(p,teamForPick)+'</tr>';});
     html+='</tbody></table>';document.getElementById('tableWrapper').innerHTML=html;document.getElementById('tableWrapper').style.display='block';
     var undraftedNames=new Set();players.forEach(function(p){if(availableSet.has(p.name))undraftedNames.add(p.name);});if(undraftedNames.size===0)return;
     var ordered=[];_hmSheetOrder.forEach(function(name){if(undraftedNames.has(name)){ordered.push(name);undraftedNames.delete(name);}});undraftedNames.forEach(function(name){ordered.push(name);});

@@ -507,7 +507,7 @@ body{font-family:'DM Sans',-apple-system,BlinkMacSystemFont,sans-serif!important
       for (const ph of pickHistory) {
         window._pickTop3ByPick[ph.pick] = ph.top3 || [];
       }
-      return { players: drafted, sources: activeSources, sourceMaxRanked, pickTeamMap, availableSet: available };
+      return { players: drafted, sources: activeSources, sourceMaxRanked, pickTeamMap, availableSet: available, pickTop3: window._pickTop3ByPick };
     }
     function getRankTier(rank) {
       if (rank <= 5) return 'top5';
@@ -717,13 +717,14 @@ body{font-family:'DM Sans',-apple-system,BlinkMacSystemFont,sans-serif!important
   var _origRender=render;
   render=function(data){
     var players=data.players,pickTeamMap=data.pickTeamMap,availableSet=data.availableSet;
+    var _pickTop3=data.pickTop3||window._pickTop3ByPick||{};
     if(!players.length){document.getElementById('error').textContent='No draft data found.';document.getElementById('error').style.display='block';return;}
     document.getElementById('statsBar').style.display='none';
     var wb=document.getElementById('weightsBar');if(wb)wb.style.display='none';
     var html='<table><thead><tr><th class="col-rank" data-col="finalRank" data-type="num">Pick</th><th data-col="team" data-type="str">Team</th><th></th><th class="col-player" data-col="name" data-type="str" style="text-align:left">Player</th><th>Pos</th><th style="text-align:left">School</th><th style="text-align:left">Age</th><th title="NBA Draft Combine">Combine</th><th title="G League Combine">G League</th><th title="Pre-draft workouts. Hover for gap-to-pick analysis. ★ = worked out for the team predicted to draft them.">Workouts</th></tr></thead><tbody>';
     players.forEach(function(p){if(!p.finalRank||p.finalRank>60)return;var bio=_hmBioLookup[p.name]||{};var flag=_hmFlag(bio.country)||'';var tier=p.finalRank<=5?'top5':p.finalRank<=10?'top10':p.finalRank<=14?'lottery':p.finalRank<=20?'top20':p.finalRank<=30?'first-round':'second-round';var tierRow='tier-'+(p.finalRank<=5?'5':p.finalRank<=10?'10':p.finalRank<=14?'lottery':p.finalRank<=20?'20':p.finalRank<=30?'first':'second');var teamForPick=pickTeamMap[p.finalRank]||'';
     // Build Top-3-candidates tooltip for this pick number.
-    var _t3=(window._pickTop3ByPick||{})[p.finalRank]||[];
+    var _t3=_pickTop3[p.finalRank]||[];
     var _t3title='';
     if(_t3.length){_t3title='Top candidates for pick '+p.finalRank+':\n'+_t3.map(function(c,i){return (i+1)+'. '+c.name+' ('+c.pct+'%)';}).join('\n');}
     var dc=bio.dc?'<span style="color:#16a34a;font-weight:700">✓</span>':'';
